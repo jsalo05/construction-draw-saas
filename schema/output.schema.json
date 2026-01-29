@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pay App Review Engine Output",
+  "description": "Structured output from Pay App Review Engine v1.0",
+  "type": "object",
+  "required": [
+    "engine_version",
+    "review_id",
+    "timestamp",
+    "pay_app",
+    "modules",
+    "determination",
+    "confidence",
+    "assumptions"
+  ],
+  "properties": {
+    "engine_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "review_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "pay_app": {
+      "type": "object",
+      "required": ["project_id", "pay_app_number", "period_ending", "contractor", "submitted_amount"],
+      "properties": {
+        "project_id": { "type": "string" },
+        "pay_app_number": { "type": "integer", "minimum": 1 },
+        "period_ending": { "type": "string", "format": "date" },
+        "contractor": { "type": "string" },
+        "submitted_amount": { "type": "number", "minimum": 0 }
+      }
+    },
+    "modules": {
+      "type": "object",
+      "properties": {
+        "01-document-checklist": { "$ref": "#/$defs/moduleOutput" },
+        "02-arithmetic-validation": { "$ref": "#/$defs/moduleOutput" },
+        "03-schedule-of-values-review": { "$ref": "#/$defs/moduleOutput" },
+        "04-change-order-reconciliation": { "$ref": "#/$defs/moduleOutput" },
+        "05-retention-calculation": { "$ref": "#/$defs/moduleOutput" },
+        "06-lien-waiver-verification": { "$ref": "#/$defs/moduleOutput" },
+        "07-compliance-check": { "$ref": "#/$defs/moduleOutput" },
+        "08-final-determination": { "$ref": "#/$defs/moduleOutput" }
+      }
+    },
+    "missing_documents": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["assumption", "basis", "impact"],
+        "properties": {
+          "assumption": { "type": "string" },
+          "basis": { "type": "string" },
+          "impact": { "type": "string" }
+        }
+      }
+    },
+    "determination": {
+      "type": "object",
+      "required": ["recommendation", "confidence", "confidence_basis"],
+      "properties": {
+        "recommendation": {
+          "type": "string",
+          "enum": ["approve", "approve_with_conditions", "hold", "reject"]
+        },
+        "requested_amount": { "type": "number" },
+        "approved_amount": { "type": ["number", "null"] },
+        "held_amount": { "type": ["number", "null"] },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "flag_code": { "type": "string" },
+              "description": { "type": "string" },
+              "required_action": { "type": "string" },
+              "deadline": { "type": "string" },
+              "held_amount": { "type": "number" }
+            }
+          }
+        },
+        "flags_requiring_resolution": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": { "type": "string" },
+              "description": { "type": "string" },
+              "module": { "type": "string" },
+              "severity": { "type": "string", "enum": ["critical", "high", "medium", "low"] },
+              "blocking": { "type": "boolean" }
+            }
+          }
+        },
+        "confidence": {
+          "type": "string",
+          "enum": ["high", "medium", "low"]
+        },
+        "confidence_basis": { "type": "string" }
+      }
+    },
+    "confidence": {
+      "type": "string",
+      "enum": ["high", "medium", "low"]
+    },
+    "confidence_basis": {
+      "type": "string"
+    }
+  },
+  "$defs": {
+    "moduleOutput": {
+      "type": "object",
+      "required": ["status", "findings", "flags", "confidence", "confidence_basis"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["pass", "fail", "warn", "incomplete"]
+        },
+        "findings": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "flags": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "confidence": {
+          "type": "string",
+          "enum": ["high", "medium", "low"]
+        },
+        "confidence_basis": { "type": "string" }
+      }
+    },
+    "flagCode": {
+      "type": "string",
+      "pattern": "^(DOC|MATH|SOV|CO|LW|COMP)-[0-9]{3}$"
+    }
+  }
+}

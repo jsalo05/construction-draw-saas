@@ -1,0 +1,94 @@
+# Pay App Review Engine Configuration
+# Version 1.0
+
+app_name: Pay App Review Engine
+version: "1.0"
+
+# Review perspective
+# owner = Owner's Representative
+# lender = Construction Lender (enables lender_overlay)
+mode: owner
+
+# Lender-specific rules overlay
+# When true, applies additional lender requirements
+lender_overlay: false
+
+# Input/Output paths
+paths:
+  inputs: ./inputs
+  outputs: ./outputs
+  logic_modules: ./logic
+  system_prompt: ./prompts/system.md
+
+# Output configuration
+outputs:
+  format: json
+  pretty_print: true
+  include_metadata: true
+  confidence_required: true
+  assumptions_required: true
+
+# Core operational rules
+rules:
+  # Never fabricate document contents or values
+  no_hallucination: true
+
+  # Explicitly flag all missing documents
+  flag_missing_docs: true
+
+  # Prior pay app approval does not validate current billing
+  precedent_is_not_truth: true
+
+  # Execute all logic modules in sequence
+  sequential_modules: true
+
+  # Do not skip modules even with incomplete inputs
+  no_skip_modules: true
+
+# Flag severity thresholds
+flag_severity:
+  critical:
+    - DOC-001  # Missing critical document
+    - MATH-001 # Arithmetic error
+    - SOV-001  # Overbilling
+    - CO-001   # Unapproved change order
+    - COMP-001 # Insurance lapse (CGL/WC)
+
+  high:
+    - LW-001   # Missing lien waiver
+    - MATH-002 # Retention error
+    - CO-002   # CO amount mismatch
+    - COMP-002 # Permit issue
+    - SOV-003  # Completion not supported
+
+  medium:
+    - LW-002   # Conditional waiver issue
+    - LW-003   # Waiver amount mismatch
+    - SOV-002  # Sequence anomaly
+
+  low:
+    - DOC-002  # Document date mismatch
+    - DOC-003  # Expiring document
+
+# Determination thresholds
+determination:
+  # Maximum flags allowed for clean approval
+  approve_max_medium_flags: 0
+  approve_max_low_flags: 3
+
+  # Arithmetic tolerance (USD)
+  rounding_tolerance: 0.50
+
+  # Subcontractor waiver threshold (USD)
+  sub_waiver_threshold: 10000
+
+# Module execution order
+modules:
+  - 01-document-checklist
+  - 02-arithmetic-validation
+  - 03-schedule-of-values-review
+  - 04-change-order-reconciliation
+  - 05-retention-calculation
+  - 06-lien-waiver-verification
+  - 07-compliance-check
+  - 08-final-determination
